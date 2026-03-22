@@ -1,0 +1,45 @@
+import streamlit as st
+import replicate
+import os
+
+# Appens titel och layout
+st.set_page_config(page_title="AI Video & Musik Studio", layout="centered")
+st.title("🎨 Din AI-Studio: Bild ➔ Video ➔ Musik")
+
+# Sidomeny för din API-nyckel
+st.sidebar.header("Inställningar")
+api_key = st.sidebar.text_input("Klistra in din Replicate API-nyckel här:", type="password")
+
+if api_key:
+    os.environ["REPLICATE_API_TOKEN"] = api_key
+    
+    # Uppladdning av bild
+    uploaded_file = st.file_uploader("Välj en bild för att skapa video och musik...", type=["jpg", "png", "jpeg"])
+
+    if uploaded_file:
+        st.image(uploaded_file, caption="Din originalbild", use_column_width=True)
+        
+        if st.button("🚀 Skapa Video & Musik"):
+            with st.spinner("AI:n jobbar... Detta tar ca 1 minut."):
+                try:
+                    # 1. Skapa Video (Stable Video Diffusion)
+                    video_output = replicate.run(
+                        "stability-ai/stable-video-diffusion:ac7327c2014dba223a6ca27c770315e794961d552e751fd3f23019705537e83e",
+                        input={"input_image": uploaded_file}
+                    )
+                    st.subheader("Din Video")
+                    st.video(video_output)
+                    
+                    # 2. Skapa Musik (MusicGen)
+                    music_output = replicate.run(
+                        "facebookresearch/musicgen:7b3212fb7983471439735c0529d06634",
+                        input={"prompt": "Cinematic lofi background music for a video, emotional", "duration": 8}
+                    )
+                    st.subheader("Din Musik")
+                    st.audio(music_output)
+                    
+                    st.success("Klart! Du har precis skapat din första AI-produktion.")
+                except Exception as e:
+                    st.error(f"Hoppsan, något gick fel: {e}")
+else:
+    st.warning("👈 Börja med att klistra in din API-nyckel från Replicate i sidomenyn!")
